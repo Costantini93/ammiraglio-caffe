@@ -1609,6 +1609,32 @@
       { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
     ));
 
+    const liveNorm = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().toLowerCase();
+
+    // I prodotti arrivano già nell'ordine scelto nel portale. Quelli agganciati a un piatto già presente
+    // (o messi "in cima") si dispongono uno dopo l'altro, senza scavalcarsi.
+    function liveInsert(section, item, p, state) {
+      const items = section.items;
+      const findOriginal = (name) => items.findIndex((i) => !i.liveId && liveNorm(i.name && i.name.it) === liveNorm(name));
+      const anchorIdx = p.anchor ? findOriginal(p.anchor) : -1;
+      if (p.placeMode === 'start') {
+        const after = state.start ? items.findIndex((i) => i.liveId === state.start) + 1 : 0;
+        items.splice(after, 0, item);
+        state.start = p.id;
+      } else if (anchorIdx >= 0 && p.placeMode === 'before') {
+        item.group = items[anchorIdx].group; // resta dentro lo stesso gruppo del piatto
+        items.splice(anchorIdx, 0, item);
+      } else if (anchorIdx >= 0 && p.placeMode === 'after') {
+        const key = liveNorm(p.anchor);
+        const prev = state.after[key] ? items.findIndex((i) => i.liveId === state.after[key]) : anchorIdx;
+        item.group = items[anchorIdx].group;
+        items.splice(prev + 1, 0, item);
+        state.after[key] = p.id;
+      } else {
+        items.push(item); // in fondo alla sezione
+      }
+    }
+
     function loadLive() {
       if (!window.fetch) return;
       fetch(LIVE_FEED)
@@ -1619,6 +1645,7 @@
           const allergenLabels = feed.allergenLabels || {};
           const label = (group, l) => (labels[group] && (labels[group][l] || labels[group].en || labels[group].it)) || '';
           let added = 0;
+          const states = {};
 
           feed.categories.forEach((cat) => {
             const section = MENU.sections.find((s) => s.id === cat.siteSection);
@@ -1654,7 +1681,7 @@
                 item.name[l] = liveEsc(name);
                 item.desc[l] = liveEsc(desc);
               });
-              section.items.push(item);
+              liveInsert(section, item, p, states[section.id] || (states[section.id] = { start: null, after: {} }));
               added++;
             });
           });
