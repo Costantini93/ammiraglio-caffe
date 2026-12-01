@@ -1599,7 +1599,8 @@
     // ====================================================================
     // MENU LIVE — prodotti aggiunti dal portale di gestione (spunta "menu QR")
     // I prodotti nuovi si aggiungono alla sezione indicata dal portale; i piatti scritti qui sopra
-    // che il portale ha tolto dal menu (hiddenSiteDishes) vengono nascosti.
+    // che il portale ha tolto dal menu (hiddenSiteDishes) vengono nascosti e prendono il prezzo
+    // che hanno in cassa (siteDishPrices).
     // Se il portale non risponde, il menu resta com'è.
     // ====================================================================
     const LIVE_FEED = 'https://gestionale-menu.vercel.app/api/menu/ammiraglio';
@@ -1614,6 +1615,27 @@
     // Stesso confronto dei nomi usato dal portale: senza accenti, maiuscole e punteggiatura
     const dishKey = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
       .replace(/^[.\s]+/, '').toLowerCase().replace(/['\u2019`]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+
+    // Prezzo della cassa sui piatti scritti qui sopra (solo se il prezzo è un importo unico, es. "€10,00":
+    // le voci con più prezzi, come calice e bottiglia, restano com'erano).
+    const SINGLE_PRICE = /^€\s?\d+(,\d{1,2})?$/;
+    function livePrices(prices) {
+      let changed = 0;
+      MENU.sections.forEach((section) => {
+        const map = prices[section.id];
+        if (!map) return;
+        const byKey = {};
+        Object.keys(map).forEach((n) => { byKey[dishKey(n)] = map[n]; });
+        section.items.forEach((i) => {
+          if (i.liveId || !SINGLE_PRICE.test(String(i.price || '').trim())) return;
+          const v = byKey[dishKey(i.name && i.name.it)];
+          if (typeof v !== 'number' || !isFinite(v)) return;
+          const text = '€' + v.toFixed(2).replace('.', ',');
+          if (text !== i.price) { i.price = text; changed++; }
+        });
+      });
+      return changed;
+    }
 
     function liveHide(hidden) {
       let removed = 0;
@@ -1660,7 +1682,7 @@
           const labels = feed.labels || {};
           const allergenLabels = feed.allergenLabels || {};
           const label = (group, l) => (labels[group] && (labels[group][l] || labels[group].en || labels[group].it)) || '';
-          let added = liveHide(feed.hiddenSiteDishes || {});
+          let added = liveHide(feed.hiddenSiteDishes || {}) + livePrices(feed.siteDishPrices || {});
           const states = {};
 
           feed.categories.forEach((cat) => {
