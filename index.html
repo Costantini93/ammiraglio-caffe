@@ -1598,8 +1598,9 @@
 
     // ====================================================================
     // MENU LIVE — prodotti aggiunti dal portale di gestione (spunta "menu QR")
-    // Il menu scritto qui sopra NON viene toccato: i prodotti nuovi si aggiungono in fondo
-    // alla sezione indicata dal portale. Se il portale non risponde, il menu resta com'è.
+    // I prodotti nuovi si aggiungono alla sezione indicata dal portale; i piatti scritti qui sopra
+    // che il portale ha tolto dal menu (hiddenSiteDishes) vengono nascosti.
+    // Se il portale non risponde, il menu resta com'è.
     // ====================================================================
     const LIVE_FEED = 'https://gestionale-menu.vercel.app/api/menu/ammiraglio';
     // Il menu mostra solo glutine, latte e frutta a guscio con i pallini: gli altri allergeni
@@ -1610,6 +1611,21 @@
     ));
 
     const liveNorm = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().toLowerCase();
+    // Stesso confronto dei nomi usato dal portale: senza accenti, maiuscole e punteggiatura
+    const dishKey = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/^[.\s]+/, '').toLowerCase().replace(/['\u2019`]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+
+    function liveHide(hidden) {
+      let removed = 0;
+      MENU.sections.forEach((section) => {
+        const names = (hidden[section.id] || []).map(dishKey);
+        if (!names.length) return;
+        const before = section.items.length;
+        section.items = section.items.filter((i) => i.liveId || names.indexOf(dishKey(i.name && i.name.it)) < 0);
+        removed += before - section.items.length;
+      });
+      return removed;
+    }
 
     // I prodotti arrivano già nell'ordine scelto nel portale. Quelli agganciati a un piatto già presente
     // (o messi "in cima") si dispongono uno dopo l'altro, senza scavalcarsi.
@@ -1644,7 +1660,7 @@
           const labels = feed.labels || {};
           const allergenLabels = feed.allergenLabels || {};
           const label = (group, l) => (labels[group] && (labels[group][l] || labels[group].en || labels[group].it)) || '';
-          let added = 0;
+          let added = liveHide(feed.hiddenSiteDishes || {});
           const states = {};
 
           feed.categories.forEach((cat) => {
@@ -1652,6 +1668,8 @@
             if (!section) return;
             cat.products.forEach((p) => {
               if (section.items.some((i) => i.liveId === p.id)) return;
+              // già scritto qui sopra: non si mostra due volte
+              if (section.items.some((i) => !i.liveId && dishKey(i.name && i.name.it) === dishKey(p.name))) return;
               const tr = p.translations || {};
               const confirmed = p.allergensConfirmed !== false;
               const codes = [];
