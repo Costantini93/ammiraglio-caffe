@@ -1596,10 +1596,127 @@
       });
     }
 
+    // ====================================================================
+    // MENU LIVE — prodotti aggiunti dal portale di gestione (spunta "menu QR")
+    // I prodotti nuovi si aggiungono alla sezione indicata dal portale; i piatti scritti qui sopra
+    // che il portale ha tolto dal menu (hiddenSiteDishes) vengono nascosti.
+    // Se il portale non risponde, il menu resta com'è.
+    // ====================================================================
+    const LIVE_FEED = 'https://gestionale-menu.vercel.app/api/menu/ammiraglio';
+    // Il menu mostra solo glutine, latte e frutta a guscio con i pallini: gli altri allergeni
+    // vengono scritti a parole nella descrizione.
+    const LIVE_ALLERGEN_CODE = { 'Glutine': 'g', 'Lattosio': 'm', 'Frutta a guscio': 'n' };
+    const liveEsc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => (
+      { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+    ));
+
+    const liveNorm = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().toLowerCase();
+    // Stesso confronto dei nomi usato dal portale: senza accenti, maiuscole e punteggiatura
+    const dishKey = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/^[.\s]+/, '').toLowerCase().replace(/['\u2019`]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+
+    function liveHide(hidden) {
+      let removed = 0;
+      MENU.sections.forEach((section) => {
+        const names = (hidden[section.id] || []).map(dishKey);
+        if (!names.length) return;
+        const before = section.items.length;
+        section.items = section.items.filter((i) => i.liveId || names.indexOf(dishKey(i.name && i.name.it)) < 0);
+        removed += before - section.items.length;
+      });
+      return removed;
+    }
+
+    // I prodotti arrivano già nell'ordine scelto nel portale. Quelli agganciati a un piatto già presente
+    // (o messi "in cima") si dispongono uno dopo l'altro, senza scavalcarsi.
+    function liveInsert(section, item, p, state) {
+      const items = section.items;
+      const findOriginal = (name) => items.findIndex((i) => !i.liveId && liveNorm(i.name && i.name.it) === liveNorm(name));
+      const anchorIdx = p.anchor ? findOriginal(p.anchor) : -1;
+      if (p.placeMode === 'start') {
+        const after = state.start ? items.findIndex((i) => i.liveId === state.start) + 1 : 0;
+        items.splice(after, 0, item);
+        state.start = p.id;
+      } else if (anchorIdx >= 0 && p.placeMode === 'before') {
+        item.group = items[anchorIdx].group; // resta dentro lo stesso gruppo del piatto
+        items.splice(anchorIdx, 0, item);
+      } else if (anchorIdx >= 0 && p.placeMode === 'after') {
+        const key = liveNorm(p.anchor);
+        const prev = state.after[key] ? items.findIndex((i) => i.liveId === state.after[key]) : anchorIdx;
+        item.group = items[anchorIdx].group;
+        items.splice(prev + 1, 0, item);
+        state.after[key] = p.id;
+      } else {
+        items.push(item); // in fondo alla sezione
+      }
+    }
+
+    function loadLive() {
+      if (!window.fetch) return;
+      fetch(LIVE_FEED)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((feed) => {
+          if (!feed || !feed.categories) return;
+          const labels = feed.labels || {};
+          const allergenLabels = feed.allergenLabels || {};
+          const label = (group, l) => (labels[group] && (labels[group][l] || labels[group].en || labels[group].it)) || '';
+          let added = liveHide(feed.hiddenSiteDishes || {});
+          const states = {};
+
+          feed.categories.forEach((cat) => {
+            const section = MENU.sections.find((s) => s.id === cat.siteSection);
+            if (!section) return;
+            cat.products.forEach((p) => {
+              if (section.items.some((i) => i.liveId === p.id)) return;
+              // già scritto qui sopra: non si mostra due volte
+              if (section.items.some((i) => !i.liveId && dishKey(i.name && i.name.it) === dishKey(p.name))) return;
+              const tr = p.translations || {};
+              const confirmed = p.allergensConfirmed !== false;
+              const codes = [];
+              const extra = [];
+              if (confirmed) {
+                (p.allergens || []).forEach((a) => {
+                  const c = LIVE_ALLERGEN_CODE[a];
+                  if (c) { if (codes.indexOf(c) < 0) codes.push(c); } else extra.push(a);
+                });
+              }
+              const item = {
+                liveId: p.id,
+                price: p.price == null ? '' : '€' + Number(p.price).toFixed(2).replace('.', ','),
+                name: {},
+                desc: {},
+              };
+              if (codes.length) item.a = codes;
+              LANGS.forEach((l) => {
+                const name = l === 'it' ? p.name : ((tr[l] && tr[l].name) || (tr.en && tr.en.name) || p.name);
+                let desc = l === 'it' ? (p.description || '') : ((tr[l] && tr[l].description) || (tr.en && tr.en.description) || p.description || '');
+                const parts = [];
+                if (extra.length) {
+                  parts.push(label('containsAlso', l) + ' ' + extra.map((a) => (allergenLabels[a] && allergenLabels[a][l]) || a).join(', '));
+                }
+                if (!confirmed) parts.push(label('askStaff', l));
+                if (parts.length) desc = (desc ? desc + ' ' : '') + parts.join('. ') + '.';
+                item.name[l] = liveEsc(name);
+                item.desc[l] = liveEsc(desc);
+              });
+              liveInsert(section, item, p, states[section.id] || (states[section.id] = { start: null, after: {} }));
+              added++;
+            });
+          });
+
+          if (added) {
+            renderSections();
+            if (activeSection) { showSection(activeSection, false, false); }
+          }
+        })
+        .catch(() => { /* il portale non risponde: il menu resta com'è */ });
+    }
+
     if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', init);
+      document.addEventListener('DOMContentLoaded', () => { init(); loadLive(); });
     } else {
       init();
+      loadLive();
     }
   })();
   </script>
