@@ -14,7 +14,7 @@
   <meta property="og:type" content="restaurant.restaurant" />
   <meta property="og:site_name" content="Ammiraglio Caffè" />
   <meta property="og:title" content="Ammiraglio Caffè — Menù" />
-  <meta property="og:description" content="Caffetteria storica a Verona — Corte Melone 2A. Aperti tutti i giorni 07:00–00:00." />
+  <meta property="og:description" content="Caffetteria storica a Verona — Corte Melone 2A. Lun–Gio 7:30–23:00, Ven 7:30–01:00, Sab 9:00–01:00, Dom 9:00–21:00." />
   <meta property="og:url" content="https://costantini93.github.io/ammiraglio-caffe/" />
   <meta property="og:image" content="https://costantini93.github.io/ammiraglio-caffe/logo-ammiraglio.png" />
   <meta property="og:locale" content="it_IT" />
@@ -42,12 +42,32 @@
       "addressRegion": "VR",
       "addressCountry": "IT"
     },
-    "openingHoursSpecification": [{
-      "@type": "OpeningHoursSpecification",
-      "dayOfWeek": ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"],
-      "opens": "07:00",
-      "closes": "00:00"
-    }],
+    "openingHoursSpecification": [
+      {
+        "@type": "OpeningHoursSpecification",
+        "dayOfWeek": ["Monday","Tuesday","Wednesday","Thursday"],
+        "opens": "07:30",
+        "closes": "23:00"
+      },
+      {
+        "@type": "OpeningHoursSpecification",
+        "dayOfWeek": ["Friday"],
+        "opens": "07:30",
+        "closes": "01:00"
+      },
+      {
+        "@type": "OpeningHoursSpecification",
+        "dayOfWeek": ["Saturday"],
+        "opens": "09:00",
+        "closes": "01:00"
+      },
+      {
+        "@type": "OpeningHoursSpecification",
+        "dayOfWeek": ["Sunday"],
+        "opens": "09:00",
+        "closes": "21:00"
+      }
+    ],
     "hasMenu": "https://costantini93.github.io/ammiraglio-caffe/",
     "sameAs": [
       "https://wa.me/393522401136",
@@ -622,6 +642,9 @@
       font-size: 0.95rem;
     }
     .footer__info-line { display: inline-flex; align-items: center; gap: 0.5rem; }
+    .footer__info-line--hours { align-items: flex-start; }
+    .footer__info-line--hours svg { margin-top: 0.2em; }
+    .footer__hours-line { display: block; }
     .footer__info svg { width: 14px; height: 14px; color: var(--color-gold); flex-shrink: 0; }
     .footer__info a { color: inherit; border-bottom: 1px dotted rgba(201, 168, 76, 0.4); }
     .footer__info a:hover { color: var(--color-gold-bright); border-bottom-color: var(--color-gold-bright); }
@@ -723,9 +746,9 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s7-7.5 7-13a7 7 0 1 0-14 0c0 5.5 7 13 7 13z"/><circle cx="12" cy="9" r="2.5"/></svg>
         <a href="https://www.google.com/maps?q=Corte+Melone+2A,+37121+Verona" target="_blank" rel="noopener noreferrer">Corte Melone 2A — 37121 Verona</a>
       </span>
-      <span class="footer__info-line">
+      <span class="footer__info-line footer__info-line--hours">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-        <span id="footerHours">07:00 – 00:00 — tutti i giorni</span>
+        <span id="footerHours"></span>
       </span>
     </div>
 
@@ -746,12 +769,12 @@
     // UI STRINGS (per lingua)
     // ====================================================================
     const UI = {
-      it: { title: 'Ammiraglio Caffè — Menù', menuLabel: 'Apri menù', langLabel: 'Lingua', allergenLegend: 'Legenda allergeni', gluten: 'Glutine', milk: 'Latte', nuts: 'Frutta a guscio', alcohol: 'Alcol', social: 'Profili social', copyright: '© 2026 Ammiraglio Caffè — Tutti i diritti riservati', logoAlt: 'Stemma Ammiraglio Caffè', book: 'Prenota un tavolo', ctaTitle: 'Vuoi prenotare un tavolo?', ctaSub: 'Scrivici su WhatsApp.', ctaBtn: 'Prenota ora', hours: '07:00 – 00:00 — tutti i giorni', exploreTitle: 'Esplora il Menù', back: 'Torna alle categorie' },
-      en: { title: 'Ammiraglio Caffè — Menu',  menuLabel: 'Open menu',  langLabel: 'Language', allergenLegend: 'Allergen legend', gluten: 'Gluten', milk: 'Milk', nuts: 'Tree nuts', alcohol: 'Alcohol', social: 'Social profiles', copyright: '© 2026 Ammiraglio Caffè — All rights reserved', logoAlt: 'Ammiraglio Caffè crest', book: 'Book a table', ctaTitle: 'Would you like to book a table?', ctaSub: 'Message us on WhatsApp.', ctaBtn: 'Book now', hours: '7:00 AM – Midnight — every day', exploreTitle: 'Explore the Menu', back: 'Back to categories' },
-      es: { title: 'Ammiraglio Caffè — Menú',  menuLabel: 'Abrir menú', langLabel: 'Idioma',  allergenLegend: 'Leyenda de alérgenos', gluten: 'Gluten', milk: 'Leche', nuts: 'Frutos secos', alcohol: 'Alcohol', social: 'Redes sociales', copyright: '© 2026 Ammiraglio Caffè — Todos los derechos reservados', logoAlt: 'Escudo Ammiraglio Caffè', book: 'Reservar mesa', ctaTitle: '¿Quieres reservar una mesa?', ctaSub: 'Escríbenos por WhatsApp.', ctaBtn: 'Reservar ahora', hours: '07:00 – 00:00 — todos los días', exploreTitle: 'Explora el Menú', back: 'Volver a las categorías' },
-      fr: { title: 'Ammiraglio Caffè — Menu',  menuLabel: 'Ouvrir le menu', langLabel: 'Langue', allergenLegend: 'Légende des allergènes', gluten: 'Gluten', milk: 'Lait', nuts: 'Fruits à coque', alcohol: 'Alcool', social: 'Réseaux sociaux', copyright: '© 2026 Ammiraglio Caffè — Tous droits réservés', logoAlt: 'Emblème Ammiraglio Caffè', book: 'Réserver une table', ctaTitle: 'Vous souhaitez réserver une table\u202F?', ctaSub: 'Écrivez-nous sur WhatsApp.', ctaBtn: 'Réserver maintenant', hours: '7h00 – minuit — tous les jours', exploreTitle: 'Explorez le Menu', back: 'Retour aux catégories' },
-      de: { title: 'Ammiraglio Caffè — Speisekarte', menuLabel: 'Menü öffnen', langLabel: 'Sprache', allergenLegend: 'Allergen-Legende', gluten: 'Gluten', milk: 'Milch', nuts: 'Schalenfrüchte', alcohol: 'Alkohol', social: 'Soziale Profile', copyright: '© 2026 Ammiraglio Caffè — Alle Rechte vorbehalten', logoAlt: 'Ammiraglio Caffè Wappen', book: 'Tisch reservieren', ctaTitle: 'Möchten Sie einen Tisch reservieren?', ctaSub: 'Schreiben Sie uns auf WhatsApp.', ctaBtn: 'Jetzt reservieren', hours: '07:00 – 24:00 — täglich', exploreTitle: 'Speisekarte entdecken', back: 'Zurück zu den Kategorien' },
-      ru: { title: 'Ammiraglio Caffè — Меню', menuLabel: 'Открыть меню', langLabel: 'Язык', allergenLegend: 'Список аллергенов', gluten: 'Глютен', milk: 'Молоко', nuts: 'Орехи', alcohol: 'Алкоголь', social: 'Социальные сети', copyright: '© 2026 Ammiraglio Caffè — Все права защищены', logoAlt: 'Герб Ammiraglio Caffè', book: 'Забронировать столик', ctaTitle: 'Хотите забронировать столик?', ctaSub: 'Напишите нам в WhatsApp.', ctaBtn: 'Забронировать', hours: '07:00 – 00:00 — ежедневно', exploreTitle: 'Исследуйте меню', back: 'Назад к категориям' }
+      it: { title: 'Ammiraglio Caffè — Menù', menuLabel: 'Apri menù', langLabel: 'Lingua', allergenLegend: 'Legenda allergeni', gluten: 'Glutine', milk: 'Latte', nuts: 'Frutta a guscio', alcohol: 'Alcol', social: 'Profili social', copyright: '© 2026 Ammiraglio Caffè — Tutti i diritti riservati', logoAlt: 'Stemma Ammiraglio Caffè', book: 'Prenota un tavolo', ctaTitle: 'Vuoi prenotare un tavolo?', ctaSub: 'Scrivici su WhatsApp.', ctaBtn: 'Prenota ora', hours: ['Lun–Gio: 7:30–23:00', 'Ven: 7:30–01:00', 'Sab: 9:00–01:00', 'Dom: 9:00–21:00'], exploreTitle: 'Esplora il Menù', back: 'Torna alle categorie' },
+      en: { title: 'Ammiraglio Caffè — Menu',  menuLabel: 'Open menu',  langLabel: 'Language', allergenLegend: 'Allergen legend', gluten: 'Gluten', milk: 'Milk', nuts: 'Tree nuts', alcohol: 'Alcohol', social: 'Social profiles', copyright: '© 2026 Ammiraglio Caffè — All rights reserved', logoAlt: 'Ammiraglio Caffè crest', book: 'Book a table', ctaTitle: 'Would you like to book a table?', ctaSub: 'Message us on WhatsApp.', ctaBtn: 'Book now', hours: ['Mon–Thu: 7:30 AM – 11:00 PM', 'Fri: 7:30 AM – 1:00 AM', 'Sat: 9:00 AM – 1:00 AM', 'Sun: 9:00 AM – 9:00 PM'], exploreTitle: 'Explore the Menu', back: 'Back to categories' },
+      es: { title: 'Ammiraglio Caffè — Menú',  menuLabel: 'Abrir menú', langLabel: 'Idioma',  allergenLegend: 'Leyenda de alérgenos', gluten: 'Gluten', milk: 'Leche', nuts: 'Frutos secos', alcohol: 'Alcohol', social: 'Redes sociales', copyright: '© 2026 Ammiraglio Caffè — Todos los derechos reservados', logoAlt: 'Escudo Ammiraglio Caffè', book: 'Reservar mesa', ctaTitle: '¿Quieres reservar una mesa?', ctaSub: 'Escríbenos por WhatsApp.', ctaBtn: 'Reservar ahora', hours: ['Lun–Jue: 7:30–23:00', 'Vie: 7:30–01:00', 'Sáb: 9:00–01:00', 'Dom: 9:00–21:00'], exploreTitle: 'Explora el Menú', back: 'Volver a las categorías' },
+      fr: { title: 'Ammiraglio Caffè — Menu',  menuLabel: 'Ouvrir le menu', langLabel: 'Langue', allergenLegend: 'Légende des allergènes', gluten: 'Gluten', milk: 'Lait', nuts: 'Fruits à coque', alcohol: 'Alcool', social: 'Réseaux sociaux', copyright: '© 2026 Ammiraglio Caffè — Tous droits réservés', logoAlt: 'Emblème Ammiraglio Caffè', book: 'Réserver une table', ctaTitle: 'Vous souhaitez réserver une table\u202F?', ctaSub: 'Écrivez-nous sur WhatsApp.', ctaBtn: 'Réserver maintenant', hours: ['Lun–Jeu : 7h30–23h00', 'Ven : 7h30–1h00', 'Sam : 9h00–1h00', 'Dim : 9h00–21h00'], exploreTitle: 'Explorez le Menu', back: 'Retour aux catégories' },
+      de: { title: 'Ammiraglio Caffè — Speisekarte', menuLabel: 'Menü öffnen', langLabel: 'Sprache', allergenLegend: 'Allergen-Legende', gluten: 'Gluten', milk: 'Milch', nuts: 'Schalenfrüchte', alcohol: 'Alkohol', social: 'Soziale Profile', copyright: '© 2026 Ammiraglio Caffè — Alle Rechte vorbehalten', logoAlt: 'Ammiraglio Caffè Wappen', book: 'Tisch reservieren', ctaTitle: 'Möchten Sie einen Tisch reservieren?', ctaSub: 'Schreiben Sie uns auf WhatsApp.', ctaBtn: 'Jetzt reservieren', hours: ['Mo–Do: 7:30–23:00', 'Fr: 7:30–01:00', 'Sa: 9:00–01:00', 'So: 9:00–21:00'], exploreTitle: 'Speisekarte entdecken', back: 'Zurück zu den Kategorien' },
+      ru: { title: 'Ammiraglio Caffè — Меню', menuLabel: 'Открыть меню', langLabel: 'Язык', allergenLegend: 'Список аллергенов', gluten: 'Глютен', milk: 'Молоко', nuts: 'Орехи', alcohol: 'Алкоголь', social: 'Социальные сети', copyright: '© 2026 Ammiraglio Caffè — Все права защищены', logoAlt: 'Герб Ammiraglio Caffè', book: 'Забронировать столик', ctaTitle: 'Хотите забронировать столик?', ctaSub: 'Напишите нам в WhatsApp.', ctaBtn: 'Забронировать', hours: ['Пн–Чт: 7:30–23:00', 'Пт: 7:30–01:00', 'Сб: 9:00–01:00', 'Вс: 9:00–21:00'], exploreTitle: 'Исследуйте меню', back: 'Назад к категориям' }
     };
 
     // ====================================================================
@@ -1474,7 +1497,7 @@
       document.getElementById('ctaBtn').setAttribute('aria-label', t.ctaBtn);
       // Footer hours
       const fh = document.getElementById('footerHours');
-      if (fh) fh.textContent = t.hours;
+      if (fh) fh.innerHTML = t.hours.map((h) => `<span class="footer__hours-line">${h}</span>`).join('');
       document.getElementById('backBtnLabel').textContent = t.back;
       document.getElementById('backBtn').setAttribute('aria-label', t.back);
     }
